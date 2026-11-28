@@ -39,3 +39,32 @@ describe("Testing the bundle", () => {
     );
   });
 });
+
+describe("Testing error handling in the host process", () => {
+  const run = (code) => {
+    const { status, stdout, stderr } = spawnSync("node", [
+      "--input-type=module",
+      "-e",
+      `import ${IMPORTS} from "${MODULE_NAME}";${CODE_BODY}${code}`,
+    ]);
+    return { status, stdout: stdout.toString(), stderr: stderr.toString() };
+  };
+
+  test("Errors thrown by the host are reported as usual", () => {
+    const { status, stdout, stderr } = run(
+      `setTimeout(() => { throw new Error("Thrown by the host"); });`,
+    );
+    expect(stdout).toEqual(TARGET_OUTPUT);
+    expect(stderr).toContain("Error: Thrown by the host");
+    expect(status).toEqual(1);
+  });
+
+  test("The host can handle its own errors", () => {
+    const { status, stdout, stderr } = run(`
+process.on("uncaughtException", () => process.stdout.write(" (handled)"));
+setTimeout(() => { throw new Error("Thrown by the host"); });`);
+    expect(stderr).toEqual("");
+    expect(stdout).toEqual(TARGET_OUTPUT + " (handled)");
+    expect(status).toEqual(0);
+  });
+});
