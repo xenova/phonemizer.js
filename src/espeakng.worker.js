@@ -73,14 +73,9 @@ if (ENVIRONMENT_IS_NODE) {
     thisProgram = process["argv"][1].replace(/\\/g, "/");
   }
   arguments_ = process["argv"].slice(2);
-  process["on"]("uncaughtException", function (ex) {
-    if (!(ex instanceof ExitStatus)) {
-      throw ex;
-    }
-  });
-  process["on"]("unhandledRejection", function (reason) {
-    throw reason;
-  });
+  // No process-wide "uncaughtException" or "unhandledRejection" handlers (as
+  // built with -sNODEJS_CATCH_EXIT=0 -sNODEJS_CATCH_REJECTION=0): they would
+  // take over error handling for the whole process that imports the library.
   quit_ = (status, toThrow) => {
     if (keepRuntimeAlive()) {
       process["exitCode"] = status;
